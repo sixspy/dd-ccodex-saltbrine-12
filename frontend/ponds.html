@@ -10,9 +10,36 @@
     <div id="sb-topbar-mount"></div>
     <main class="sb-main">
       <h1 class="sb-page-title">纳潮池账登记</h1>
-      <p class="sb-subtitle">记录潮水涨落时的进水量与盐度变化，为后续蒸发池卤度关联提供依据。</p>
+      <p class="sb-subtitle">记录潮水涨落时的进水量与盐度变化，为后续蒸发池卤度关联提供依据。saltbrine-12：渡板翘起双池停工，铜牌与池号同窗对读，验收双签缺则写口灰。</p>
       <div id="sb-ponds-alert" class="sb-alert sb-hidden"></div>
-      <div class="sb-split">
+
+      <div id="sb-plate-banner" class="sb-plate-banner sb-hidden" data-sb-plate-same-window></div>
+      <div id="sb-pond-sb12-remark" class="sb-sb12-remark" data-sb-accept-no="" data-sb-zhusha-cooldown="">
+        saltbrine-12 联防备注加载中…
+      </div>
+
+      <section class="sb-sb12-panel" data-sb-page-panel="slips">
+        <h2 class="sb-sb12-panel-title">联绑册竹简 · 朱砂分池</h2>
+        <p class="sb-sb12-panel-note">A 池朱印未干时冷却计时器不归零，禁翻盖 B 池邻册；竹简朱印与池号分池落痕。</p>
+        <div class="sb-table-wrap">
+          <table class="sb-table">
+            <thead>
+              <tr>
+                <th>竹简号</th>
+                <th>所属池</th>
+                <th>朱印</th>
+                <th>盖印时间</th>
+                <th>冷却归零时刻</th>
+                <th>印态</th>
+                <th>翻盖操作</th>
+              </tr>
+            </thead>
+            <tbody id="sb-slip-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="sb-split" style="margin-top:1.5rem">
         <section>
           <div class="sb-table-wrap">
             <table class="sb-table">
@@ -24,6 +51,7 @@
                   <th>起盐度</th>
                   <th>末盐度</th>
                   <th>记录人</th>
+                  <th>备注</th>
                 </tr>
               </thead>
               <tbody id="sb-tide-tbody"></tbody>
@@ -31,7 +59,7 @@
           </div>
         </section>
         <section>
-          <form id="sb-tide-form" class="sb-form sb-hidden">
+          <form id="sb-tide-form" class="sb-form sb-hidden" data-sb-write-port="tide-pond">
             <h3 style="margin:0;color:var(--sb-ocean)">新登记</h3>
             <div class="sb-field">
               <label>纳潮池编码</label>
@@ -54,10 +82,11 @@
               <input name="salinity_end" type="number" step="0.1" required />
             </div>
             <div class="sb-field">
-              <label>备注</label>
+              <label>备注（渡板验收单编号 / 朱砂冷却时间写入此处）</label>
               <textarea name="note" rows="2"></textarea>
             </div>
             <button type="submit" class="sb-btn">提交池账</button>
+            <p class="sb-form-hint">停工铜牌覆盖池号期间，本写口保持灰态；纳潮池账服务只见证锁态，不替绑证放行。</p>
           </form>
         </section>
       </div>

@@ -47,6 +47,26 @@ class BrineSealFlow(StoreBindingMixin):
             (seal_id,),
         )
 
+    def snapshot_primary_key(self, evap_reading_id: int, seal_code: str) -> Dict[str, Any]:
+        """卤度封存服务对外只交付快照主键事实。
+
+        池号归属由绑定对照服务沿外键链只读解析；本服务不接受、不写入任何
+        池号外键，也不得把 A 池快照主键改写为 B 池。
+        """
+        seal = self.store.fetch_one(
+            "SELECT id, seal_code, evap_reading_id, status FROM sb_brine_seal "
+            "WHERE seal_code=? AND evap_reading_id=?",
+            (seal_code, evap_reading_id),
+        )
+        if not seal:
+            raise PolicyViolation("SEAL_MISSING", "卤度快照主键不存在")
+        return {
+            "seal_id": seal["id"],
+            "seal_code": seal["seal_code"],
+            "evap_reading_id": seal["evap_reading_id"],
+            "status": seal["status"],
+        }
+
     def seal_reading(self, actor: OperatorProfile, evap_reading_id: int, witness: str) -> Dict[str, Any]:
         evap = self.policy.assert_evap_exists(evap_reading_id)
         if not self.policy.can_seal_brix(evap["brix_value"]):

@@ -318,3 +318,282 @@ table.sb-table {
   color: var(--sb-muted);
   margin-top: 1.5rem;
 }
+
+/* ======================================================================
+   saltbrine-12 跨池绑证联防：铜牌闸门 / 灰写口 / 朱印 / 红黑徽 / 留影
+   ====================================================================== */
+.sb-form-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.78rem;
+  color: var(--sb-muted);
+  line-height: 1.5;
+}
+
+.sb-btn-mini {
+  padding: 3px 10px;
+  font-size: 0.78rem;
+}
+
+.sb-btn:disabled,
+.sb-btn-disabled,
+.sb-btn[disabled] {
+  background: #9aa7b2 !important;
+  color: #eef2f5 !important;
+  cursor: not-allowed;
+  opacity: 0.75;
+  box-shadow: none;
+}
+
+.sb-write-grey {
+  opacity: 0.55;
+  filter: grayscale(0.6);
+  pointer-events: none;
+}
+
+.sb-sb12-panel {
+  margin: 1.25rem 0;
+  padding: 1rem 1.1rem;
+  background: #fffdf7;
+  border: 1px solid #e4d9c3;
+  border-radius: var(--sb-radius);
+  box-shadow: 0 1px 3px rgba(12, 61, 92, 0.06);
+}
+
+.sb-sb12-panel-title {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+  color: var(--sb-ocean);
+}
+
+.sb-sb12-panel-note {
+  margin: 0 0 0.85rem;
+  font-size: 0.84rem;
+  color: #6b5d48;
+  line-height: 1.6;
+}
+
+.sb-sb12-notice {
+  margin: 0.6rem 0 1rem;
+  padding: 0.7rem 0.9rem;
+  background: #f3efe6;
+  border-left: 4px solid #b3261e;
+  border-radius: 0 var(--sb-radius) var(--sb-radius) 0;
+  font-size: 0.86rem;
+  line-height: 1.7;
+  color: #4a3f2e;
+}
+
+.sb-sb12-lock-line {
+  margin: 0.4rem 0 0;
+  color: #b3261e;
+  font-weight: 600;
+}
+
+/* 停工铜牌横幅：编号与池号同窗 */
+.sb-plate-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 0 0 1rem;
+  padding: 0.85rem 1.1rem;
+  border-radius: var(--sb-radius);
+  border: 2px solid #8a5a1b;
+  background: linear-gradient(90deg, #6e4413 0%, #a9742a 55%, #c99a4b 100%);
+  color: #fff7e6;
+  box-shadow: 0 2px 8px rgba(110, 68, 19, 0.25);
+}
+
+.sb-plate-banner.sb-plate-open {
+  border-color: #2f7d4f;
+  background: linear-gradient(90deg, #1f5c3a 0%, #2f7d4f 60%, #4c9a6d 100%);
+}
+
+.sb-plate-medal {
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f3d9a0, #b9852f 70%, #7c5315);
+  color: #3a2606;
+  font-weight: 800;
+  font-size: 1.05rem;
+  border: 2px solid #f0d9a8;
+}
+
+.sb-plate-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.sb-plate-state {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.sb-sb12-remark {
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.95rem;
+  background: #f6f1e7;
+  border: 1px dashed #b08d4f;
+  border-radius: var(--sb-radius);
+  font-size: 0.86rem;
+  line-height: 1.9;
+  color: #4a3f2e;
+}
+
+.sb-sb12-remark-line {
+  display: block;
+}
+
+.sb-countdown {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight:  700;
+  color: #b3261e;
+}
+
+/* 朱砂印 */
+.sb-zhusha {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 2px solid #b3261e;
+  border-radius: 6px;
+  color: #b3261e;
+  background: rgba(179, 38, 30, 0.06);
+  font-weight: 700;
+  font-size: 0.82rem;
+  transform: rotate(-4deg);
+  white-space: nowrap;
+}
+
+/* 徽标三色：绿=对照一致，红=跨池误绑，黑=整号拉黑 */
+.sb-badge-ok {
+  background: #e3f4e8;
+  color: #1f6b3d;
+  border: 1px solid #9ed3b2;
+}
+
+.sb-badge-danger {
+  background: #fde7e5;
+  color: #b3261e;
+  border: 1px solid #f0b4ae;
+}
+
+.sb-badge-black {
+  background: #2b2f36;
+  color: #f2f4f7;
+  border: 1px solid #2b2f36;
+}
+
+.sb-row-mismatch {
+  background: #fdf3f2;
+}
+
+.sb-row-mismatch td:first-child {
+  border-left: 4px solid #b3261e;
+}
+
+/* 留影框 */
+.sb-photo-wrap .sb-photo-frame {
+  border: 1px solid #d8cdb6;
+  border-radius: var(--sb-radius);
+  background: #f7f1e3;
+  padding: 0.6rem;
+  overflow-x: auto;
+}
+
+.sb-photo-frame svg {
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+.sb-photo-caption {
+  margin: 0.5rem 0 0;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--sb-muted);
+}
+
+/* 只读核对条 / 旁证条 */
+.sb-crosscheck-bar {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.sb-crosscheck-result,
+.sb-corroboration-strip {
+  margin-top: 0.85rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--sb-radius);
+  background: #f4f7f9;
+  border: 1px solid #d7e2ea;
+  font-size: 0.88rem;
+  line-height: 1.7;
+}
+
+.sb-crosscheck-red {
+  background: #fdecea;
+  border: 1px solid #e8a49d;
+  color: #7a1d17;
+}
+
+.sb-crosscheck-ok {
+  background: #eaf6ee;
+  border: 1px solid #a9d8bb;
+  color: #1f6b3d;
+}
+
+.sb-crosscheck-head,
+.sb-strip-warn {
+  font-weight: 800;
+  font-size: 0.95rem;
+  margin-bottom: 0.4rem;
+}
+
+.sb-strip-ok {
+  color: #1f6b3d;
+}
+
+.sb-strip-list {
+  margin: 0.4rem 0;
+  padding-left: 1.1rem;
+}
+
+.sb-strip-list li {
+  margin-bottom: 0.35rem;
+}
+
+.sb-strip-stage {
+  display: inline-block;
+  min-width: 5.5em;
+  font-weight: 700;
+  color: var(--sb-ocean);
+}
+
+.sb-strip-label {
+  margin-right: 0.5rem;
+  color: #5a6b78;
+}
+
+.sb-strip-value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  word-break: break-all;
+}
+
+.sb-strip-traces {
+  margin-top: 0.5rem;
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}

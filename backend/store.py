@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-_SCHEMA_VERSION = 3
+_SCHEMA_VERSION = 4
 _THREAD_LOCAL = threading.local()
 
 DEFAULT_DB_ENV = "SALTBRINE_DB"
@@ -196,6 +196,92 @@ class SaltbrineStore:
                     detail_json TEXT NOT NULL,
                     logged_at TEXT NOT NULL
                 );
+                """
+            )
+        if from_ver < 4:
+            # saltbrine-12：跨池卤度快照误绑（A池朱印盖进B池册）联防表组。
+            # 注意：sb_sb12_bind_card.seal_id 故意不建硬外键——快照外键断裂是
+            # 被监测的故障形态，须由绑定对照服务做应用级外键校验并落争用痕。
+            conn.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS sb_sb12_bind_card (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    card_no TEXT NOT NULL UNIQUE,
+                    pond_code TEXT NOT NULL,
+                    seal_id INTEGER,
+                    plate_no TEXT,
+                    status TEXT NOT NULL DEFAULT 'open'
+                        CHECK(status IN ('open','bound','rejected','void')),
+                    bind_actor TEXT,
+                    bound_cert_id INTEGER,
+                    bound_at TEXT,
+                    reject_code TEXT,
+                    reject_message TEXT,
+                    created_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS sb_sb12_joint_slip (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    slip_no TEXT NOT NULL UNIQUE,
+                    pond_code TEXT NOT NULL,
+                    card_no TEXT,
+                    zhusha_mark TEXT NOT NULL,
+                    stamped_at TEXT,
+                    cooldown_seconds INTEGER NOT NULL DEFAULT 300,
+                    cooldown_until TEXT,
+                    seal_dry INTEGER NOT NULL DEFAULT 0,
+                    actor TEXT,
+                    created_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS sb_sb12_stop_plate (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    plate_no TEXT NOT NULL UNIQUE,
+                    pond_codes TEXT NOT NULL,
+                    status TEXT NOT NULL DEFAULT 'hung'
+                        CHECK(status IN ('hung','removed')),
+                    reason TEXT NOT NULL,
+                    hung_at TEXT NOT NULL,
+                    removed_at TEXT,
+                    accept_no TEXT,
+                    actor TEXT
+                );
+                CREATE TABLE IF NOT EXISTS sb_sb12_board_acceptance (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    accept_no TEXT NOT NULL UNIQUE,
+                    plate_no TEXT NOT NULL,
+                    board_fixed INTEGER NOT NULL DEFAULT 0,
+                    sign_worker TEXT,
+                    sign_inspector TEXT,
+                    signed_at_worker TEXT,
+                    signed_at_inspector TEXT,
+                    created_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS sb_sb12_cert_blacklist (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    cert_code TEXT NOT NULL UNIQUE,
+                    reason TEXT NOT NULL,
+                    actor TEXT NOT NULL,
+                    ban_date TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS sb_sb12_contention_trace (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    trace_no TEXT NOT NULL UNIQUE,
+                    kind TEXT NOT NULL,
+                    resource_key TEXT NOT NULL,
+                    card_no TEXT,
+                    pond_code TEXT,
+                    snapshot_pond TEXT,
+                    seal_id INTEGER,
+                    actor TEXT,
+                    detail_json TEXT NOT NULL,
+                    logged_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_sb12_card_status
+                    ON sb_sb12_bind_card(status);
+                CREATE INDEX IF NOT EXISTS idx_sb12_trace_kind
+                    ON sb_sb12_contention_trace(kind, logged_at);
+                CREATE INDEX IF NOT EXISTS idx_sb12_blacklist_date
+                    ON sb_sb12_cert_blacklist(ban_date);
                 """
             )
         conn.execute(

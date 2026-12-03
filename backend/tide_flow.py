@@ -38,6 +38,44 @@ class TideLedgerFlow(StoreBindingMixin):
     def get_ledger(self, ledger_id: int) -> Optional[Dict[str, Any]]:
         return self.store.fetch_one("SELECT * FROM sb_tide_ledger WHERE id=?", (ledger_id,))
 
+    def assert_sb12_pond_write_open(self, pond_code: str) -> None:
+        """saltbrine-12 池锁见证：停工铜牌覆盖的池号，纳潮写口保持灰态拒写。"""
+        code = (pond_code or "").strip().upper()
+        plate = self.store.fetch_one(
+            "SELECT plate_no, pond_codes FROM sb_sb12_stop_plate WHERE status='hung'"
+        )
+        if not plate:
+            return
+        codes = {
+            x.strip().upper()
+            for x in (plate["pond_codes"] or "").split(",")
+            if x.strip()
+        }
+        if code in codes:
+            raise PolicyViolation(
+                "SB12_PLATE_LOCKED",
+                f"池 {code} 处于停工铜牌 {plate['plate_no']} 锁态"
+                f"（渡板钉平验收缺双签），双池写口灰态，纳潮池账禁止登记",
+            )
+
+    def witness_pond_lock(self, pond_code: str) -> Optional[Dict[str, Any]]:
+        """只读见证池锁态，供页面/绑证服务对读；不产生任何放行结论。"""
+        code = (pond_code or "").strip().upper()
+        plate = self.store.fetch_one(
+            "SELECT plate_no, pond_codes, accept_no, reason FROM sb_sb12_stop_plate "
+            "WHERE status='hung'"
+        )
+        if not plate:
+            return None
+        codes = {
+            x.strip().upper()
+            for x in (plate["pond_codes"] or "").split(",")
+            if x.strip()
+        }
+        if code in codes:
+            return {"pond_code": code, "locked": True, **dict(plate)}
+        return None
+
     def register_tide(
         self,
         actor: OperatorProfile,
@@ -52,6 +90,9 @@ class TideLedgerFlow(StoreBindingMixin):
             raise PolicyViolation("POND_CODE", "纳潮池编码过短")
         if inflow_cubic <= 0:
             raise PolicyViolation("INFLOW", "进潮水量须大于零")
+        # saltbrine-12：纳潮池账服务见证池锁态；铜牌悬挂覆盖本池时写口灰态拒登。
+        # 它只见证锁态，绝不替跨池绑证对照放行。
+        self.assert_sb12_pond_write_open(pond_code)
         self.policy.tide_salinity_monotone(salinity_start, salinity_end)
         created = self.store.now_iso()
         lid = self.store.execute(

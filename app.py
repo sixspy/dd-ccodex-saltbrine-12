@@ -5,11 +5,12 @@ import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from backend.bind_compare import BindingCompareService
 from backend.brine_seal_flow import BrineSealFlow
 from backend.crystal_flow import CrystalGradeFlow
 from backend.evaporate_flow import EvaporateReadingFlow
@@ -19,6 +20,8 @@ from backend.mound_flow import SaltMoundFlow
 from backend.mutex import ResourceMutex
 from backend.policy import PolicyViolation
 from backend.refract_stub import get_refract_stub
+from backend.sb12_ops import WorkStopService, render_inspection_photo_svg
+from backend.sb12_world import build_sb12_world
 from backend.ship_flow import ShipmentFlow
 from backend.store import SaltbrineStore, get_store, set_store
 from backend.chronicle import ChronicleService
@@ -39,6 +42,9 @@ mound_flow = SaltMoundFlow()
 ship_flow = ShipmentFlow()
 resource_mutex = ResourceMutex()
 chronicle = ChronicleService()
+# saltbrine-12：绑定对照服务（甲写法唯一口径）+ 停工联防操作面
+bind_compare = BindingCompareService()
+sb12_ops = WorkStopService()
 
 
 def policy_to_http(exc: PolicyViolation) -> HTTPException:
@@ -108,6 +114,48 @@ class GradeBody(BaseModel):
     grade_class: str
     net_ton: float
     moisture_pct: float
+    # saltbrine-12：携带跨池绑证卡号时走甲式同事务池号断言
+    bind_card_no: Optional[str] = None
+    cert_code: Optional[str] = None
+
+
+class Sb12BindIssueBody(BaseModel):
+    card_no: str
+    grade_class: str = "一级"
+    net_ton: float = 10.0
+    moisture_pct: float = 0.2
+    cert_code: Optional[str] = None
+
+
+class Sb12WorldSeedBody(BaseModel):
+    dirty: bool = False
+    cooldown_active: bool = True
+
+
+class Sb12SignBody(BaseModel):
+    accept_no: str
+    slot: str  # worker | inspector
+    signer_name: str = ""
+
+
+class Sb12PlateRemoveBody(BaseModel):
+    plate_no: str
+    accept_no: str
+
+
+class Sb12FlipBody(BaseModel):
+    slip_no: str
+    target_pond_code: str
+
+
+class Sb12BlacklistBody(BaseModel):
+    cert_code: str
+    reason: str = "saltbrine-12 跨池误绑错证，整证号拉黑，当日不可再签发同号"
+
+
+class CrystalVoidBody(BaseModel):
+    cert_id: int
+    reason: str = "saltbrine-12 错证作废"
 
 
 class MoundBody(BaseModel):
@@ -286,20 +334,48 @@ def seal_create(body: SealBody, ticket: SessionTicket = Depends(require_writer))
 
 
 @app.get("/api/crystal/certs")
-def crystal_list(qualified_only: bool = False, _: SessionTicket = Depends(require_reader)):
-    return {"items": crystal_flow.list_certs(only_qualified=qualified_only)}
+def crystal_list(
+    qualified_only: bool = False,
+    include_voided: bool = True,
+    _: SessionTicket = Depends(require_reader),
+):
+    return {
+        "items": crystal_flow.list_certs(
+            only_qualified=qualified_only, include_voided=include_voided
+        )
+    }
 
 
 @app.post("/api/crystal/issue")
 def crystal_issue(body: GradeBody, ticket: SessionTicket = Depends(require_writer)):
     try:
-        row = crystal_flow.issue_formal_grade(
-            ticket.operator,
-            body.brine_seal_id,
-            body.grade_class,
-            body.net_ton,
-            body.moisture_pct,
-        )
+        if body.bind_card_no:
+            # saltbrine-12 甲口径：绑定对照与池号一致在同事务断言，误绑整段失败、正式证零增
+            row = bind_compare.bind_and_issue(
+                ticket.operator,
+                card_no=body.bind_card_no,
+                grade_class=body.grade_class,
+                net_ton=body.net_ton,
+                moisture_pct=body.moisture_pct,
+                cert_code=body.cert_code,
+            )
+        else:
+            row = crystal_flow.issue_formal_grade(
+                ticket.operator,
+                body.brine_seal_id,
+                body.grade_class,
+                body.net_ton,
+                body.moisture_pct,
+            )
+    except PolicyViolation as e:
+        raise policy_to_http(e) from e
+    return {"item": row}
+
+
+@app.post("/api/crystal/void")
+def crystal_void(body: CrystalVoidBody, ticket: SessionTicket = Depends(require_writer)):
+    try:
+        row = crystal_flow.void_cert(ticket.operator, body.cert_id, body.reason)
     except PolicyViolation as e:
         raise policy_to_http(e) from e
     return {"item": row}
@@ -412,6 +488,150 @@ def chronicle_mound(mound_id: int, _: SessionTicket = Depends(require_reader)):
     if not row:
         raise HTTPException(status_code=404, detail="堆坨不存在")
     return {"item": row}
+
+
+@app.get("/api/chronicle/contention")
+def chronicle_contention(_: SessionTicket = Depends(require_reader)):
+    return {"items": chronicle.recent_contention_traces()}
+
+
+# ---------------------------------------------------------------------------
+# saltbrine-12：跨池卤度快照误绑联防（甲写法唯一口径）
+# ---------------------------------------------------------------------------
+
+
+@app.get("/api/sb12/ops/status")
+def sb12_ops_status(_: SessionTicket = Depends(require_reader)):
+    return {"item": sb12_ops.status()}
+
+
+@app.post("/api/sb12/world/seed")
+def sb12_world_seed(body: Sb12WorldSeedBody, _: SessionTicket = Depends(require_writer)):
+    store = get_store()
+    world = build_sb12_world(
+        store, dirty=body.dirty, cooldown_active=body.cooldown_active
+    )
+    return {"item": world}
+
+
+@app.get("/api/sb12/cards")
+def sb12_cards(_: SessionTicket = Depends(require_reader)):
+    return {"items": bind_compare.list_cards()}
+
+
+@app.get("/api/sb12/cards/{card_no}")
+def sb12_card_detail(card_no: str, _: SessionTicket = Depends(require_reader)):
+    card = bind_compare.get_card(card_no)
+    if not card:
+        raise HTTPException(status_code=404, detail="跨池绑证卡不存在")
+    return {"item": card}
+
+
+@app.post("/api/sb12/bind-issue")
+def sb12_bind_issue(body: Sb12BindIssueBody, ticket: SessionTicket = Depends(require_writer)):
+    try:
+        cert = bind_compare.bind_and_issue(
+            ticket.operator,
+            card_no=body.card_no,
+            grade_class=body.grade_class,
+            net_ton=body.net_ton,
+            moisture_pct=body.moisture_pct,
+            cert_code=body.cert_code,
+        )
+    except PolicyViolation as e:
+        raise policy_to_http(e) from e
+    card = bind_compare.get_card(body.card_no)
+    return {"item": cert, "card": card}
+
+
+@app.post("/api/sb12/acceptance/sign")
+def sb12_acceptance_sign(body: Sb12SignBody, ticket: SessionTicket = Depends(require_writer)):
+    try:
+        acc = sb12_ops.sign_acceptance(
+            ticket.operator, body.accept_no, body.slot, body.signer_name
+        )
+    except PolicyViolation as e:
+        raise policy_to_http(e) from e
+    return {"item": acc}
+
+
+@app.post("/api/sb12/plate/remove")
+def sb12_plate_remove(body: Sb12PlateRemoveBody, ticket: SessionTicket = Depends(require_writer)):
+    try:
+        plate = sb12_ops.remove_plate(ticket.operator, body.plate_no, body.accept_no)
+    except PolicyViolation as e:
+        raise policy_to_http(e) from e
+    return {"item": plate}
+
+
+@app.get("/api/sb12/slips")
+def sb12_slips(_: SessionTicket = Depends(require_reader)):
+    return {"items": sb12_ops.list_slips()}
+
+
+@app.post("/api/sb12/slips/flip")
+def sb12_slip_flip(body: Sb12FlipBody, ticket: SessionTicket = Depends(require_writer)):
+    try:
+        result = sb12_ops.flip_ledger(
+            ticket.operator, body.slip_no, body.target_pond_code
+        )
+    except PolicyViolation as e:
+        raise policy_to_http(e) from e
+    return {"item": result}
+
+
+@app.post("/api/sb12/certs/blacklist")
+def sb12_cert_blacklist(body: Sb12BlacklistBody, ticket: SessionTicket = Depends(require_writer)):
+    try:
+        result = bind_compare.blacklist_cert(body.cert_code, ticket.operator, body.reason)
+    except PolicyViolation as e:
+        raise policy_to_http(e) from e
+    return {"item": result["cert"], "blacklist": result["blacklist"]}
+
+
+@app.get("/api/sb12/mound-crosscheck")
+def sb12_mound_crosscheck(cert_code: str, _: SessionTicket = Depends(require_reader)):
+    try:
+        return {"item": bind_compare.mound_crosscheck(cert_code)}
+    except PolicyViolation as e:
+        raise policy_to_http(e) from e
+
+
+@app.get("/api/sb12/cert-corroboration")
+def sb12_cert_corroboration(cert_code: str, _: SessionTicket = Depends(require_reader)):
+    try:
+        return {"item": bind_compare.cert_corroboration(cert_code)}
+    except PolicyViolation as e:
+        raise policy_to_http(e) from e
+
+
+@app.get("/api/sb12/inspection-photo/{card_no}")
+def sb12_inspection_photo(card_no: str, _: SessionTicket = Depends(require_reader)):
+    card = bind_compare.get_card(card_no)
+    if not card:
+        raise HTTPException(status_code=404, detail="跨池绑证卡不存在")
+    svg = render_inspection_photo_svg(card)
+    return {
+        "item": {
+            "photo_id": f"PHOTO-SB12-{card_no}",
+            "card_no": card_no,
+            "svg": svg,
+            "same_frame": True,
+            "zhusha_text": "朱印",
+            "pond_codes": [card.get("snapshot_pond"), card.get("pond_code")],
+        }
+    }
+
+
+@app.get("/api/sb12/inspection-photo-svg/{card_no}")
+def sb12_inspection_photo_svg(card_no: str, _: SessionTicket = Depends(require_reader)):
+    card = bind_compare.get_card(card_no)
+    if not card:
+        raise HTTPException(status_code=404, detail="跨池绑证卡不存在")
+    return Response(
+        content=render_inspection_photo_svg(card),
+        media_type="image/svg+xml",
+    )
 
 
 @app.middleware("http")

@@ -11,8 +11,22 @@
     <main class="sb-main">
       <h1 class="sb-page-title">蒸发池卤度采集</h1>
       <p class="sb-subtitle">滩面蒸发阶段的卤度读数；可手工录入或经外置折光仪空桩 live 采集（须先接通）。</p>
+
+      <section class="sb-sb12-panel" data-sb-page-panel="corroboration">
+        <h2 class="sb-sb12-panel-title">saltbrine-12 错证旁证条（本页不采点）</h2>
+        <p class="sb-sb12-panel-note">本枪不新增采集点，只沿「纳潮账 → 蒸发采集 → 卤度快照 → 分级证 → 绑证卡对照」末核错证旁证链。</p>
+        <div class="sb-crosscheck-bar">
+          <div class="sb-field" style="margin:0;flex:1">
+            <label>错证号</label>
+            <input id="sb-corroboration-cert" value="CERT-SB12-DIRTY-AB" />
+          </div>
+          <button type="button" class="sb-btn sb-btn-secondary" id="sb-corroboration-btn" data-sb-corroboration>调取旁证条</button>
+        </div>
+        <div id="sb-corroboration-result" class="sb-corroboration-strip" data-sb-corroboration-strip">输入错证号后点击调取。</div>
+      </section>
+
       <div id="sb-evap-alert" class="sb-alert sb-hidden"></div>
-      <div class="sb-table-wrap">
+      <div class="sb-table-wrap" style="margin-top:1.25rem">
         <table class="sb-table">
           <thead>
             <tr>

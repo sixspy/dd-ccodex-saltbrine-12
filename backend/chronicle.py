@@ -28,6 +28,24 @@ class ChronicleService(StoreBindingMixin):
                 row["detail"] = {}
         return rows
 
+    def recent_contention_traces(self, limit: int = 40) -> List[Dict[str, Any]]:
+        """saltbrine-12 争用痕编年：跨池错绑/外键断裂/双绑/冷却/黑名单。"""
+        rows = self.store.fetch_all(
+            """
+            SELECT trace_no, kind, resource_key, card_no, pond_code,
+                   snapshot_pond, seal_id, actor, detail_json, logged_at
+            FROM sb_sb12_contention_trace
+            ORDER BY id DESC LIMIT ?
+            """,
+            (limit,),
+        )
+        for row in rows:
+            try:
+                row["detail"] = json.loads(row.pop("detail_json", "{}"))
+            except json.JSONDecodeError:
+                row["detail"] = {}
+        return rows
+
     def chain_health(self) -> Dict[str, Any]:
         stats = {
             "tide": self.store.fetch_one("SELECT COUNT(*) AS c FROM sb_tide_ledger")["c"],

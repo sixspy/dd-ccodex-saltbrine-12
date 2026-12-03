@@ -11,12 +11,18 @@
     <main class="sb-main">
       <h1 class="sb-page-title">卤度快照封存</h1>
       <p class="sb-subtitle"><span class="sb-badge sb-badge-warn">不变量</span> 未封存卤度快照禁止出正式分级证。</p>
+      <p class="sb-sb12-notice" data-sb-seal-pk-notice>
+        saltbrine-12 职责边界：卤度封存服务只签发<b>快照主键</b>（下表 ID）与封存事实；
+        池号归属由绑定对照服务沿「快照主键 → 蒸发采集 → 纳潮池账」外键链只读对照，
+        封存服务不设池号外键写入口，A 池快照主键不得手工改写为 B 池。
+      </p>
       <div id="sb-seal-alert" class="sb-alert sb-hidden"></div>
       <h2 style="font-size:1.05rem;color:var(--sb-ocean)">已封存</h2>
       <div class="sb-table-wrap">
         <table class="sb-table">
           <thead>
             <tr>
+              <th>快照主键</th>
               <th>封存号</th>
               <th>池</th>
               <th>封存卤度</th>

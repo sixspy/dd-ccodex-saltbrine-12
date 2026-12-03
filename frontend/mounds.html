@@ -11,8 +11,22 @@
     <main class="sb-main">
       <h1 class="sb-page-title">堆坨入库</h1>
       <p class="sb-subtitle">合格正式分级证濡盐入垛，生成可发运余盐账本。</p>
+
+      <section class="sb-sb12-panel" data-sb-page-panel="mound-crosscheck">
+        <h2 class="sb-sb12-panel-title">saltbrine-12 错证串垛核对（本页只核不入库）</h2>
+        <p class="sb-sb12-panel-note">本枪不新增堆坨入库，只核错证是否被误串进异池垛号；命中即红条示警，并与整证号拉黑联动。</p>
+        <div class="sb-crosscheck-bar">
+          <div class="sb-field" style="margin:0;flex:1">
+            <label>错证号</label>
+            <input id="sb-crosscheck-cert" value="CERT-SB12-DIRTY-AB" />
+          </div>
+          <button type="button" class="sb-btn sb-btn-secondary" id="sb-mound-crosscheck-btn" data-sb-mound-crosscheck>核对串垛</button>
+        </div>
+        <div id="sb-mound-crosscheck-result" class="sb-crosscheck-result" data-sb-mound-crosscheck-result">输入错证号后点击核对。</div>
+      </section>
+
       <div id="sb-mound-alert" class="sb-alert sb-hidden"></div>
-      <div class="sb-table-wrap">
+      <div class="sb-table-wrap" style="margin-top:1.25rem">
         <table class="sb-table">
           <thead>
             <tr>
